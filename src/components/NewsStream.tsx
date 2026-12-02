@@ -42,63 +42,65 @@ export default function NewsStream() {
         </div>
       </div>
 
+      {/* 外层：固定视口的裁剪窗口；内层（scrollerRef）通过 transform 平移，只合成不重排 */}
       <div
-        ref={scrollerRef}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocusCapture={() => setPaused(true)}
         onBlurCapture={() => setPaused(false)}
         aria-live="off"
-        className="scrollbar-none mt-3 flex max-h-56 min-h-[12rem] flex-col gap-2 overflow-hidden pr-1"
+        className="scrollbar-none relative mt-3 max-h-56 min-h-[12rem] overflow-hidden pr-1"
       >
-        {firstLoad && (
-          <div className="flex flex-col gap-3 py-1">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-start gap-2 rounded-xl p-2">
-                <div className="h-4 w-8 rounded-lg bg-white/5 animate-pulse" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="w-full h-2.5 rounded-md bg-white/5 animate-pulse" />
-                  <div className="w-2/3 h-2 rounded-md bg-white/5 animate-pulse" />
+        <div ref={scrollerRef} className="flex flex-col gap-2 will-change-transform">
+          {firstLoad && (
+            <div className="flex flex-col gap-3 py-1">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex items-start gap-2 rounded-xl p-2">
+                  <div className="h-4 w-8 rounded-lg bg-white/5 animate-pulse" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="w-full h-2.5 rounded-md bg-white/5 animate-pulse" />
+                    <div className="w-2/3 h-2 rounded-md bg-white/5 animate-pulse" />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
 
-        {/* 刷新时保留旧列表，只让刷新图标转圈，避免卡片内容闪跳 */}
-        {list.map((n, i) => {
-          const dup = loop && i >= items.length;
-          return (
-            <a
-              key={`${dup ? "b" : "a"}-${i}`}
-              href={n.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              tabIndex={dup ? -1 : undefined}
-              aria-hidden={dup || undefined}
-              className="group flex cursor-pointer items-start gap-2 rounded-xl p-2 transition-colors hover:bg-white/5"
-            >
-              <span className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-400">
-                {n.category}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-[12px] text-ink/80 transition-colors group-hover:text-ink">
-                  {n.title}
-                </p>
-                <p className="mt-0.5 text-[10px] text-ink-muted">
-                  {n.source} · {n.updatedAt}
-                </p>
-              </div>
-              <Icons.ExternalLink size={11} className="mt-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 text-ink-muted" />
-            </a>
-          );
-        })}
+          {/* 刷新时保留旧列表，只让刷新图标转圈，避免卡片内容闪跳 */}
+          {list.map((n, i) => {
+            const dup = loop && i >= items.length;
+            return (
+              <a
+                key={`${dup ? "b" : "a"}-${i}`}
+                href={n.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={dup ? -1 : undefined}
+                aria-hidden={dup || undefined}
+                className="group flex cursor-pointer items-start gap-2 rounded-xl p-2 transition-colors hover:bg-white/5"
+              >
+                <span className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-400">
+                  {n.category}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-[12px] text-ink/80 transition-colors group-hover:text-ink">
+                    {n.title}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-ink-muted">
+                    {n.source} · {n.updatedAt}
+                  </p>
+                </div>
+                <Icons.ExternalLink size={11} className="mt-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 text-ink-muted" />
+              </a>
+            );
+          })}
 
-        {!loading && items.length === 0 ? (
-          <div className="flex h-32 items-center justify-center text-[11px] text-ink-muted">
-            暂无新闻
-          </div>
-        ) : null}
+          {!loading && items.length === 0 ? (
+            <div className="flex h-32 items-center justify-center text-[11px] text-ink-muted">
+              暂无新闻
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
