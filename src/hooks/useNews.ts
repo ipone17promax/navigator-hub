@@ -98,72 +98,9 @@ export function useNews(autoScroll = true) {
     deferIdle(() => void load());
   }, [load]);
 
-  // 用 ref 镜像 paused，避免暂停/恢复时重跑滚动 effect 导致位移重置（视觉跳回顶部）
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
-
-  /**
-   * 自动滚动：requestAnimationFrame 逐帧平移 + 列表渲染两份实现无缝回卷
-   *   - 用 transform: translateY 平移内层列表，只触发合成层、不触发重排
-   *     （旧实现每帧读 scrollHeight 会强制同步 reflow，是首屏主线程耗时的主要来源）
-   *   - 尺寸仅在初始化 / 内容或窗口变化时测量一次，不在每帧里读
-   *   - 累计亚像素位移，越过半程高度时减去半程，视觉上永远连续
-   *   - 鼠标悬停 / 键盘聚焦 / 切到后台标签页 / 系统开启「减少动态效果」时自动停止
-   */
-  useEffect(() => {
-    if (!autoScroll) return;
-    const el = scrollerRef.current;
-    if (!el) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-
-    let raf = 0;
-    let acc = 0;
-    let offset = 0;
-    let last = performance.now();
-    let half = 0;
-    let viewportH = 0;
-    const SPEED = 14; // px/s：慢速平移，够看清标题又不晃眼
-
-    // 仅在需要时测量，避免在动画帧里读取布局属性触发强制同步布局
-    const measure = () => {
-      half = el.scrollHeight / 2;
-      viewportH = el.parentElement?.clientHeight ?? el.clientHeight;
-    };
-    measure();
-
-    const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    if (el.parentElement) ro?.observe(el.parentElement);
-    window.addEventListener("resize", measure);
-
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      const dt = Math.min(now - last, 120) / 1000;
-      last = now;
-      if (pausedRef.current || document.hidden) return;
-
-      // 内容不足一屏（未渲染双份）时不做滚动，避免无意义抖动
-      if (half <= viewportH + 1) return;
-
-      acc += SPEED * dt;
-      if (acc < 1) return;
-      const move = Math.floor(acc);
-      acc -= move;
-
-      offset += move;
-      if (offset >= half) offset -= half;
-      el.style.transform = `translateY(${-offset}px)`;
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro?.disconnect();
-      window.removeEventListener("resize", measure);
-      el.style.transform = "";
-    };
-  }, [autoScroll]);
+  // 自动滚动改由纯 CSS 动画实现（NewsStream 内层的 .nh-news-track）：
+  // 动画在合成线程运行，完全不占主线程，也不触发重排/重绘。
+  // autoScroll 参数保留以兼容调用方，实际启停由 NewsStream 通过 className 控制。
 
   return { items, loading, paused, setPaused, load, scrollerRef };
 }

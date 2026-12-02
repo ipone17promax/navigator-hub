@@ -1,19 +1,22 @@
 import * as Icons from "@/lib/iconRegistry";
 import { useI18n } from "@/i18n";
 import { useNews } from "@/hooks/useNews";
+import type { CSSProperties } from "react";
 
 /**
  * 新闻速递（纯展示，数据来自 @/hooks/useNews）
- * hook 负责：数据源切换、无缝自动滚动、暂停、加载状态、失败兜底
+ * 自动滚动用纯 CSS 动画（.nh-news-track）实现：在合成线程跑，主线程零负担
  */
 export default function NewsStream() {
   const { t } = useI18n();
-  const { items, loading, paused, setPaused, load, scrollerRef } = useNews(true);
+  const { items, loading, paused, setPaused, load } = useNews(true);
 
   // 列表渲染两份：滚过一半时无缝接回开头，不再出现「到底瞬间跳回顶部」
   const loop = items.length >= 4;
   const list = loop ? [...items, ...items] : items;
   const firstLoad = loading && items.length === 0;
+  // 滚动一轮时长随条目数自适应（条目越多越慢，阅读更从容）
+  const duration = `${Math.max(20, Math.round(list.length * 2))}s`;
 
   return (
     <div className="rounded-2xl border border-stroke bg-bg-elevate/50 p-4 backdrop-blur-sm shadow-glow-xs">
@@ -42,7 +45,7 @@ export default function NewsStream() {
         </div>
       </div>
 
-      {/* 外层：固定视口的裁剪窗口；内层（scrollerRef）通过 transform 平移，只合成不重排 */}
+      {/* 外层：固定视口的裁剪窗口；内层用 CSS 动画做 transform 平移（合成线程，不占主线程） */}
       <div
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -51,7 +54,10 @@ export default function NewsStream() {
         aria-live="off"
         className="scrollbar-none relative mt-3 max-h-56 min-h-[12rem] overflow-hidden pr-1"
       >
-        <div ref={scrollerRef} className="flex flex-col gap-2 will-change-transform">
+        <div
+          className={`flex flex-col gap-2 will-change-transform${loop ? " nh-news-track" : ""}${paused ? " is-paused" : ""}`}
+          style={{ "--nh-news-duration": duration } as CSSProperties}
+        >
           {firstLoad && (
             <div className="flex flex-col gap-3 py-1">
               {[0, 1, 2, 3, 4].map((i) => (
