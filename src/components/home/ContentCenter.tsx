@@ -72,7 +72,7 @@ export default function ContentCenter() {
     <section ref={ref} className="relative z-10 px-4 pb-4 sm:px-6">
       <div className="mx-auto grid w-full max-w-7xl gap-4 lg:grid-cols-3">
         {/* 今日快讯 */}
-        <div className="rounded-2xl border border-stroke bg-bg-elevate/50 p-4 backdrop-blur-sm shadow-glow-xs lg:col-span-2">
+        <div className="rounded-2xl border border-stroke bg-bg-elevate/65 p-4 shadow-glow-xs lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Icons.Zap size={16} className="text-amber-400" />
@@ -137,7 +137,7 @@ export default function ContentCenter() {
         </div>
 
         {/* 微博热搜 */}
-        <div className="rounded-2xl border border-stroke bg-bg-elevate/50 p-4 backdrop-blur-sm shadow-glow-xs">
+        <div className="rounded-2xl border border-stroke bg-bg-elevate/65 p-4 shadow-glow-xs">
           <div className="mb-3 flex items-center gap-2">
             <Icons.Flame size={16} className="text-rose-400" />
             <span className="text-[13px] font-semibold text-ink/80">{t.content.hot}</span>
@@ -201,7 +201,7 @@ export default function ContentCenter() {
         </div>
 
         {/* 每日一句 + 今日推荐 */}
-        <div className="grid gap-4 rounded-2xl border border-stroke bg-bg-elevate/50 p-4 backdrop-blur-sm shadow-glow-xs md:grid-cols-2 lg:col-span-3">
+        <div className="grid gap-4 rounded-2xl border border-stroke bg-bg-elevate/65 p-4 shadow-glow-xs md:grid-cols-2 lg:col-span-3">
           <div className="flex flex-col justify-center border-stroke md:border-r md:pr-5">
             <div className="mb-1.5 flex items-center gap-2">
               <Icons.Quote size={14} className="text-purple-400" />
