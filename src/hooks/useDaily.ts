@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { safeJson } from "@/lib/api";
+import { loadHeadlines } from "@/lib/newsSource";
 import { logger } from "@/lib/logger";
 
 const CACHE_KEY = "nh.daily.v1";
@@ -30,7 +30,7 @@ function readCache(): DailyBrief | null {
 export type DailyStatus = "loading" | "ok" | "error";
 
 /**
- * 每日 60 秒简报（60s API，CORS 全开放）
+ * 每日简报（RSS 桥接，见 newsSource）
  * 作为热榜不可达时的内容兜底，保证国内网络下卡片仍有真实内容
  */
 export function useDaily() {
@@ -44,12 +44,9 @@ export function useDaily() {
         return;
       }
       setStatus("loading");
-      const j = await safeJson<{ code?: number; data?: { date?: string; news?: string[] } }>(
-        "https://60s.viki.moe/v2/60s",
-        { timeoutMs: 6000 },
-      );
-      if (j?.code === 200 && j.data && Array.isArray(j.data.news) && j.data.news.length > 0) {
-        const next: DailyBrief = { date: j.data.date || "", news: j.data.news.slice(0, 12) };
+      const res = await loadHeadlines();
+      if (res && res.flash.length > 0) {
+        const next: DailyBrief = { date: res.date, news: res.flash.slice(0, 12) };
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: next } satisfies DailyCache));
         } catch {
@@ -59,7 +56,7 @@ export function useDaily() {
         setStatus("ok");
       } else if (!data) {
         setStatus("error");
-        logger.warn("useDaily", "60s 简报不可用");
+        logger.warn("useDaily", "每日简报不可用");
       }
       // 有旧数据时保持 ok，避免内容卡片突然消失
     },

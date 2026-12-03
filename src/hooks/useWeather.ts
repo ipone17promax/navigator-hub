@@ -115,30 +115,6 @@ function inChina(lat: number, lon: number): boolean {
   return lat >= 18 && lat <= 54 && lon >= 73 && lon <= 135;
 }
 
-async function fromIpwho(): Promise<Pos> {
-  const j = await safeJson<{ success: boolean; latitude?: number; longitude?: number; city?: string }>(
-    "https://ipwho.is/?lang=zh",
-    { timeoutMs: 3500 },
-  );
-  if (j && j.success && typeof j.latitude === "number" && typeof j.longitude === "number") {
-    const pos = { lat: j.latitude, lon: j.longitude, name: j.city, src: "ip" as const };
-    if (inChina(pos.lat, pos.lon)) return pos;
-  }
-  throw new Error("ipwho failed");
-}
-
-async function fromIpapi(): Promise<Pos> {
-  const j = await safeJson<{ latitude?: number; longitude?: number; city?: string }>(
-    "https://ipapi.co/json/",
-    { timeoutMs: 3500 },
-  );
-  if (j && typeof j.latitude === "number" && typeof j.longitude === "number") {
-    const pos = { lat: j.latitude, lon: j.longitude, name: j.city, src: "ip" as const };
-    if (inChina(pos.lat, pos.lon)) return pos;
-  }
-  throw new Error("ipapi failed");
-}
-
 async function fromIpinfo(): Promise<Pos> {
   const j = await safeJson<{ loc?: string; city?: string }>("https://ipinfo.io/json", { timeoutMs: 3500 });
   if (j?.loc) {
@@ -202,12 +178,13 @@ function firstSuccess<T>(tasks: Promise<T>[]): Promise<T | null> {
 }
 
 /**
- * 定位：缓存坐标 → 浏览器定位与 IP 定位并行，最多等 4.2 秒
+ * 定位：缓存坐标 → 浏览器定位（仅用户点击定位按钮时）与 IP 定位并行，最多等 4.2 秒
  *   - force=true 时跳过期缓存，用于用户点刷新纠正错误定位
+ *   - allowGeo=true 时才请求浏览器定位权限，避免页面加载即弹权限框
  *   - GPS 缓存 12h，IP 缓存 30min（IP 会随网络环境变化）
  *   - 全部失败时返回 null，交给 UI 引导选择城市或重试
  */
-async function locate(force = false): Promise<Pos | null> {
+async function locate(force = false, allowGeo = false): Promise<Pos | null> {
   // 手动指定的城市优先级最高
   const manual = readManual();
   if (manual) return manual;
@@ -220,16 +197,18 @@ async function locate(force = false): Promise<Pos | null> {
   }
 
   const delay = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
-  const geo = getPos()
-    .then((p) => (inChina(p.lat, p.lon) ? p : null))
-    .catch(() => null);
+  const geo = allowGeo
+    ? getPos()
+        .then((p) => (inChina(p.lat, p.lon) ? p : null))
+        .catch(() => null)
+    : Promise.resolve(null);
 
   const ipTask = (async (): Promise<Pos | null> => {
     // 国内 ipip 库优先，成功时直接带城市名
     const ipip = await Promise.race([fromIpip().catch(() => null), delay(3000)]);
     if (ipip) return ipip;
     return Promise.race([
-      firstSuccess([fromIpwho(), fromIpapi(), fromIpinfo(), fromIpapiIs()]),
+      firstSuccess([fromIpinfo(), fromIpapiIs()]),
       delay(1200),
     ]);
   })();
@@ -319,11 +298,11 @@ async function fetchWeather(lat: number, lon: number): Promise<Omit<WeatherData,
 }
 
 /** 同一时刻只发一轮请求，天气卡与顶部迷你天气共用结果 */
-function loadShared(forceLocate = false): Promise<WeatherData | null> {
+function loadShared(forceLocate = false, allowGeo = false): Promise<WeatherData | null> {
   if (!inflight) {
     inflight = (async () => {
       try {
-        const pos = await locate(forceLocate);
+        const pos = await locate(forceLocate, allowGeo);
         if (!pos) throw new Error("location unavailable");
         const { lat, lon, name, src } = pos;
         const [city, w] = await Promise.all([
@@ -395,7 +374,7 @@ export function useWeather() {
     return false;
   }, []);
 
-  /** 清除手动城市与位置缓存，重新走真定位 */
+  /** 清除手动城市与位置缓存，重新走真定位（用户点击后才请求浏览器定位权限） */
   const relocate = useCallback(async () => {
     try {
       localStorage.removeItem(MANUAL_KEY);
@@ -405,7 +384,7 @@ export function useWeather() {
     }
     memoryData = null;
     setStatus("loading");
-    const fresh = await loadShared(true);
+    const fresh = await loadShared(true, true);
     if (fresh) { setData(fresh); setStatus("ok"); }
     else setStatus("error");
   }, []);

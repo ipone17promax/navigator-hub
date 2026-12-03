@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deferIdle } from "@/lib/idle";
 import { logger } from "@/lib/logger";
 import { fetchWithTimeout } from "@/lib/api";
@@ -74,11 +74,9 @@ async function fetchItems(): Promise<NewsItem[]> {
   return FALLBACKS;
 }
 
-export function useNews(autoScroll = true) {
+export function useNews() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [paused, setPaused] = useState(false);
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -98,9 +96,6 @@ export function useNews(autoScroll = true) {
     deferIdle(() => void load());
   }, [load]);
 
-  // 自动滚动改由纯 CSS 动画实现（NewsStream 内层的 .nh-news-track）：
-  // 动画在合成线程运行，完全不占主线程，也不触发重排/重绘。
-  // autoScroll 参数保留以兼容调用方，实际启停由 NewsStream 通过 className 控制。
-
-  return { items, loading, paused, setPaused, load, scrollerRef };
+  // 列表由 NewsStream 手动滚动，不再自动滚动
+  return { items, loading, load };
 }

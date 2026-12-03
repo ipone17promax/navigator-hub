@@ -1,22 +1,16 @@
 import * as Icons from "@/lib/iconRegistry";
 import { useI18n } from "@/i18n";
 import { useNews } from "@/hooks/useNews";
-import type { CSSProperties } from "react";
 
 /**
  * 新闻速递（纯展示，数据来自 @/hooks/useNews）
- * 自动滚动用纯 CSS 动画（.nh-news-track）实现：在合成线程跑，主线程零负担
+ * 列表由用户手动滚动：不做自动滚动，避免移动内容带来的可访问性问题
  */
 export default function NewsStream() {
   const { t } = useI18n();
-  const { items, loading, paused, setPaused, load } = useNews(true);
+  const { items, loading, load } = useNews();
 
-  // 列表渲染两份：滚过一半时无缝接回开头，不再出现「到底瞬间跳回顶部」
-  const loop = items.length >= 4;
-  const list = loop ? [...items, ...items] : items;
   const firstLoad = loading && items.length === 0;
-  // 滚动一轮时长随条目数自适应（条目越多越慢，阅读更从容）
-  const duration = `${Math.max(20, Math.round(list.length * 2))}s`;
 
   return (
     <div className="rounded-2xl border border-stroke bg-bg-elevate/50 p-4 backdrop-blur-sm shadow-glow-xs">
@@ -26,14 +20,6 @@ export default function NewsStream() {
           <span className="text-[13px] font-semibold text-ink/80">{t.news.title}</span>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={() => setPaused(!paused)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
-            title={paused ? t.common.play : t.common.pause}
-            aria-label={paused ? t.common.play : t.common.pause}
-          >
-            {paused ? <Icons.Play size={14} /> : <Icons.Pause size={14} />}
-          </button>
           <button
             onClick={() => void load()}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
@@ -45,19 +31,12 @@ export default function NewsStream() {
         </div>
       </div>
 
-      {/* 外层：固定视口的裁剪窗口；内层用 CSS 动画做 transform 平移（合成线程，不占主线程） */}
+      {/* 固定视口的滚动窗口，用户可自行滚动查看全部条目 */}
       <div
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocusCapture={() => setPaused(true)}
-        onBlurCapture={() => setPaused(false)}
         aria-live="off"
-        className="scrollbar-none relative mt-3 max-h-56 min-h-[12rem] overflow-hidden pr-1"
+        className="scrollbar-none relative mt-3 max-h-56 min-h-[12rem] overflow-y-auto pr-1"
       >
-        <div
-          className={`flex flex-col gap-2 will-change-transform${loop ? " nh-news-track" : ""}${paused ? " is-paused" : ""}`}
-          style={{ "--nh-news-duration": duration } as CSSProperties}
-        >
+        <div className="flex flex-col gap-2">
           {firstLoad && (
             <div className="flex flex-col gap-3 py-1">
               {[0, 1, 2, 3, 4].map((i) => (
@@ -73,16 +52,13 @@ export default function NewsStream() {
           )}
 
           {/* 刷新时保留旧列表，只让刷新图标转圈，避免卡片内容闪跳 */}
-          {list.map((n, i) => {
-            const dup = loop && i >= items.length;
+          {items.map((n, i) => {
             return (
               <a
-                key={`${dup ? "b" : "a"}-${i}`}
+                key={`${n.url}-${i}`}
                 href={n.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                tabIndex={dup ? -1 : undefined}
-                aria-hidden={dup || undefined}
                 className="group flex cursor-pointer items-start gap-2 rounded-xl p-2 transition-colors hover:bg-white/5"
               >
                 <span className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-400">

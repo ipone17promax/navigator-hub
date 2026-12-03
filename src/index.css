@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 底部悬浮导航约 66px 高：滚动定位时预留安全距离，避免目标控件被遮挡 */
+html {
+  scroll-padding-bottom: 96px;
+}
+
 /* ============================================================
    CSS 变量：三套主题，通过 html[data-theme] 切换
    ============================================================ */
@@ -559,25 +564,4 @@ html[data-elder="true"] .pwa-install {
   display: none !important;
 }
 
-/* 新闻流自动滚动：纯 CSS 动画，在合成线程执行，主线程零负担。
-   列表渲染两份，translateY(-50%) 恰好滚动一份高度后无缝回到开头。 */
-@keyframes nh-news-marquee {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-.nh-news-track {
-  animation: nh-news-marquee var(--nh-news-duration, 40s) linear infinite;
-}
-.nh-news-track.is-paused {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nh-news-track {
-    animation: none;
-  }
-}
 
