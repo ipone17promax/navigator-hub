@@ -43,7 +43,7 @@ export default function SettingsDrawer({ open, initial = "bg", onClose }: { open
   ];
 
   return (
-    <div className={`fixed inset-0 z-50 transition-all duration-300 ${open ? "pointer-events-auto" : "pointer-events-none"}`}>
+    <div className={`fixed inset-0 z-[55] transition-all duration-300 ${open ? "pointer-events-auto" : "pointer-events-none"}`}>
       <div className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity ${open ? "opacity-100" : "opacity-0"}`}
         onClick={onClose} />
       <aside
