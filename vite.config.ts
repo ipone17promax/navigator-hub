@@ -26,6 +26,8 @@ export default defineConfig(({ command }) => ({
     assetsInlineLimit: 4096,
     // 启用 CSS 代码分割
     cssCodeSplit: true,
+    // CSS 不压缩，保留多行可读格式（Tailwind preflight 等不再被压成一行）
+    cssMinify: false,
     // 构建报告
     reportCompressedSize: true,
     // chunk 大小警告阈值
