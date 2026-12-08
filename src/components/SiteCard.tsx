@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import * as Icons from "@/lib/iconRegistry";
 import { useUserStore } from "@/stores/useUserStore";
 import { logger } from "@/lib/logger";
+import { openSiteTarget } from "@/lib/siteSearch";
 import { useI18n } from "@/i18n";
 import { HealthBadge } from "./HealthAndFreq";
 import { LOCAL_ICON_IDS } from "@/config/localIcons";
@@ -60,8 +61,7 @@ export default function SiteCard({ id, name, url, desc, iconName = "Globe", cate
   const click = () => {
     logger.info("SiteCard", "打开站点", { id, url });
     recordVisit({ siteId: id, siteName: name, url, categoryId });
-    const u = url.startsWith("http") ? url : "https://" + url;
-    window.open(u, "_blank", "noopener,noreferrer");
+    openSiteTarget(url);
   };
 
   const clearPressTimer = () => {

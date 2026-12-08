@@ -152,4 +152,5 @@ export const SITES: SiteItem[] = [
   { id: "t-binary", name: "二进制解析器", nameEn: "Binary Parser", description: "文字 ↔ 二进制 双向转换工具", descriptionEn: "Text ↔ binary converter", url: "/binary-parser", category: "tools", iconName: "Binary", accent: "#EC4899" },
   { id: "t-morse", name: "摩斯电码机", nameEn: "Morse Code", description: "摩斯电码编码/解码器，支持音频播放", descriptionEn: "Morse encoder/decoder with audio playback", url: "/morse-code", category: "tools", iconName: "Radio", accent: "#8B5CF6" },
   { id: "t-compass", name: "罗盘时钟", nameEn: "Compass Clock", description: "中国传统罗盘风格时钟，多层同心圆", descriptionEn: "Traditional Chinese compass-style multi-ring clock", url: "/compass-clock", category: "tools", iconName: "Compass", accent: "#F59E0B" },
+  { id: "t-music-dl", name: "音乐下载器", nameEn: "Music Downloader", description: "酷狗+网易云双源下载，含歌词与封面", descriptionEn: "Kugou + NetEase dual-source music downloader", url: "https://github.com/ipone17promax/Python/blob/main/我的爬虫文件/音乐下载工具/vip音乐爬取.py", category: "tools", iconName: "Music", accent: "#1DB954" },
 ];
