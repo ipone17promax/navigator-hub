@@ -2,8 +2,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tsconfigPaths from "vite-tsconfig-paths";
 
-// GitHub Pages 子路径部署时自动加 base 前缀（本地开发保持 /）
-const base = process.env.GITHUB_PAGES === "true" ? "/navigator-hub/" : "/";
+// GitHub Pages 子路径部署加 base 前缀；Netlify 根路径部署即使误设了 GITHUB_PAGES 也强制根路径
+// （Netlify 构建环境会自动注入 NETLIFY=true，据此兜底）
+const isNetlify = Boolean(process.env.NETLIFY);
+const base = process.env.GITHUB_PAGES === "true" && !isNetlify ? "/navigator-hub/" : "/";
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
