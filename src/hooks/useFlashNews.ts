@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadHeadlines } from "@/lib/newsSource";
+import { safeJson } from "@/lib/api";
 
 export interface HotItem {
   title: string;
@@ -9,6 +10,20 @@ export interface HotItem {
 
 const CACHE_KEY = "nh.flash.cache.v2";
 const TTL = 30 * 60 * 1000;
+
+/** 微博热搜源（codelife，国内可达且 CORS 开放，2026-12 实测） */
+const WEIBO_HOT_API = "https://api.codelife.cc/api/top/list?lang=cn&id=KqndgxeLl9";
+
+function parseHot(v?: string): number {
+  if (!v) return 0;
+  const m = String(v).match(/([\d.]+)\s*([万亿]?)/);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  if (Number.isNaN(n)) return 0;
+  if (m[2] === "万") return Math.round(n * 10000);
+  if (m[2] === "亿") return Math.round(n * 100000000);
+  return Math.round(n);
+}
 
 interface CacheShape {
   at: number;
@@ -61,11 +76,33 @@ export function useFlashNews() {
     setErr(false);
     try {
       const data = await loadHeadlines();
+      let hotItems: HotItem[] = [];
+      try {
+        const hj = await safeJson<{ code?: number; data?: { title?: string; link?: string; hotValue?: string }[] }>(
+          WEIBO_HOT_API,
+          { timeoutMs: 4000 },
+        );
+        if (hj && hj.code === 200 && Array.isArray(hj.data)) {
+          hotItems = hj.data
+            .filter((d) => typeof d.title === "string")
+            .slice(0, 12)
+            .map((d) => ({
+              title: d.title as string,
+              hot: parseHot(d.hotValue),
+              link: (d.link as string) || "",
+            }));
+        }
+      } catch {
+        /* 热搜失败不影响快讯 */
+      }
       if (data) {
         setFlash(data.flash);
-        setHot([]);
+        setHot(hotItems);
         setDate(data.date);
-        writeCache({ at: Date.now(), flash: data.flash, hot: [], date: data.date });
+        writeCache({ at: Date.now(), flash: data.flash, hot: hotItems, date: data.date });
+      } else if (hotItems.length > 0) {
+        setHot(hotItems);
+        writeCache({ at: Date.now(), flash: cached?.flash ?? [], hot: hotItems, date: cached?.date ?? "" });
       } else if (!cached) {
         setErr(true);
       }

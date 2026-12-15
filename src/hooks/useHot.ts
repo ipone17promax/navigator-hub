@@ -14,22 +14,43 @@ export interface HotItem {
 interface HotSourceDef {
   key: string;
   name: string;
+  /** codelife 的主源 id（有则优先走 codelife） */
+  codelifeId?: string;
   /** vvhan 备用源的类型参数（没有则只用 imsyy） */
   alt?: string;
 }
 
-const ENABLE_HOT = false;
+const ENABLE_HOT = true;
 
 const SOURCES: HotSourceDef[] = [
-  { key: "weibo", name: "微博热搜", alt: "hotlist/wbHot" },
-  { key: "zhihu", name: "知乎热榜", alt: "hotlist/zhihuHot" },
+  { key: "weibo", name: "微博热搜", codelifeId: "KqndgxeLl9" },
+  { key: "zhihu", name: "知乎热榜", codelifeId: "mproPpoq6O" },
   { key: "github", name: "GitHub Trending" },
 ];
 
-/** 主源：DailyHotApi 公共实例（imsyy），CORS 开放 */
+/** 主源：codelife 聚合热榜，国内可达且 CORS 开放（2026-12 实测） */
+const CODELIFE = "https://api.codelife.cc/api/top/list";
+/** 备用源：DailyHotApi 公共实例（imsyy） */
 const IMSYY = "https://api-hot.imsyy.top";
 /** 备用源：vvhan 聚合接口，字段格式不同，宽松解析 */
 const VVHAN = "https://api.vvhan.com";
+
+async function fetchCodelife(id: string, key: string, name: string): Promise<HotItem[]> {
+  const j = await safeJson<{ code?: number; data?: { title?: string; link?: string }[] }>(
+    `${CODELIFE}?lang=cn&id=${id}`,
+    { timeoutMs: 4000 },
+  );
+  if (!j || j.code !== 200 || !Array.isArray(j.data)) throw new Error(`${key} codelife unavailable`);
+  return j.data
+    .filter((d) => typeof d.title === "string" && typeof d.link === "string")
+    .slice(0, 6)
+    .map((d) => ({
+      title: d.title as string,
+      url: d.link as string,
+      source: key,
+      sourceName: name,
+    }));
+}
 
 async function fetchImsyy(key: string, name: string): Promise<HotItem[]> {
   const j = await safeJson<{ code?: number; data?: { title?: string; url?: string }[] }>(
@@ -65,6 +86,13 @@ async function fetchVvhan(api: string, key: string, name: string): Promise<HotIt
 }
 
 async function fetchSource(def: HotSourceDef): Promise<HotItem[]> {
+  if (def.codelifeId) {
+    try {
+      return await fetchCodelife(def.codelifeId, def.key, def.name);
+    } catch {
+      /* codelife 失败则继续尝试原备用源 */
+    }
+  }
   try {
     return await fetchImsyy(def.key, def.name);
   } catch {
