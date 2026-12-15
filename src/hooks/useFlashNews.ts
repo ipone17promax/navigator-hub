@@ -8,7 +8,7 @@ export interface HotItem {
   link: string;
 }
 
-const CACHE_KEY = "nh.flash.cache.v2";
+const CACHE_KEY = "nh.flash.cache.v3";
 const TTL = 30 * 60 * 1000;
 
 /** 微博热搜源（codelife，国内可达且 CORS 开放，2026-12 实测） */
@@ -37,7 +37,9 @@ function readCache(): CacheShape | null {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const c = JSON.parse(raw) as CacheShape;
-    return c && Array.isArray(c.flash) && c.flash.length ? c : null;
+    const hasFlash = Array.isArray(c?.flash) && c.flash.length > 0;
+    const hasHot = Array.isArray(c?.hot) && c.hot.length > 0;
+    return c && (hasFlash || hasHot) ? c : null;
   } catch {
     return null;
   }
@@ -75,7 +77,7 @@ export function useFlashNews() {
     setLoading(true);
     setErr(false);
     try {
-      const data = await loadHeadlines();
+      // 微博热搜（独立请求，不依赖快讯；任一方失败都不影响另一方）
       let hotItems: HotItem[] = [];
       try {
         const hj = await safeJson<{ code?: number; data?: { title?: string; link?: string; hotValue?: string }[] }>(
@@ -93,16 +95,29 @@ export function useFlashNews() {
             }));
         }
       } catch {
-        /* 热搜失败不影响快讯 */
+        /* 热搜失败忽略 */
       }
+
+      // 今日快讯
+      let data: { flash: string[]; date: string } | null = null;
+      try {
+        data = await loadHeadlines();
+      } catch {
+        /* 快讯失败忽略 */
+      }
+
       if (data) {
         setFlash(data.flash);
-        setHot(hotItems);
         setDate(data.date);
-        writeCache({ at: Date.now(), flash: data.flash, hot: hotItems, date: data.date });
-      } else if (hotItems.length > 0) {
-        setHot(hotItems);
-        writeCache({ at: Date.now(), flash: cached?.flash ?? [], hot: hotItems, date: cached?.date ?? "" });
+      }
+      if (hotItems.length > 0) setHot(hotItems);
+      if (data || hotItems.length > 0) {
+        writeCache({
+          at: Date.now(),
+          date: data?.date ?? cached?.date ?? "",
+          flash: data?.flash ?? cached?.flash ?? [],
+          hot: hotItems.length > 0 ? hotItems : (cached?.hot ?? []),
+        });
       } else if (!cached) {
         setErr(true);
       }
