@@ -3,6 +3,7 @@ import { useUserStore, type HealthStatus } from "@/stores/useUserStore";
 import { useI18n } from "@/i18n";
 import { useEffect } from "react";
 import { SITES } from "@/config/sites";
+import { openSiteTarget } from "@/lib/siteSearch";
 
 export function HealthBadge({ siteId }: { siteId: string }) {
   const h = useUserStore((s) => s.health[siteId]);
@@ -94,7 +95,7 @@ export function HighFreqBar({ onOpen }: { onOpen?: (url: string, info: { id: str
           <button
             key={v.siteId}
             onClick={() => {
-              window.open(v.url.startsWith("http") ? v.url : "https://" + v.url, "_blank", "noopener,noreferrer");
+              openSiteTarget(v.url);
               useUserStore.getState().recordVisit({ siteId: v.siteId, siteName: v.siteName, url: v.url, categoryId: v.categoryId });
             }}
             className="group inline-flex items-center gap-2 rounded-full border border-stroke bg-bg-elevate/60 px-3 py-1.5 text-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-brand-primary hover:shadow-glow"

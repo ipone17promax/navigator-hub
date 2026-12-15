@@ -1,6 +1,7 @@
 import * as Icons from "@/lib/iconRegistry";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/stores/useUserStore";
+import { openSiteTarget } from "@/lib/siteSearch";
 
 export default function StatsPanel() {
   const { t } = useI18n();
@@ -63,8 +64,9 @@ export default function StatsPanel() {
           <div className="space-y-1.5">
             {recent.map((v) => (
               <a key={v.siteId + v.lastAt}
-                href={v.url.startsWith("http") ? v.url : "https://" + v.url}
-                target="_blank" rel="noopener noreferrer"
+                href={v.url.startsWith("/") ? "#" + v.url : v.url}
+                onClick={(e) => { e.preventDefault(); openSiteTarget(v.url); }}
+                rel="noopener noreferrer"
                 className="flex items-center justify-between rounded-lg border border-stroke bg-bg-elevate/40 px-3 py-1.5 text-xs transition-colors hover:bg-white/5">
                 <span className="truncate text-ink-muted">{v.siteName}</span>
                 <span className="shrink-0 font-mono text-ink-subtle">

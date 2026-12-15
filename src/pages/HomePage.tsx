@@ -15,6 +15,7 @@ const PullToRefresh = lazy(() => import("@/components/PullToRefresh"));
 import { useAppStore } from "@/stores/useAppStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { SITES, CATEGORIES } from "@/config/sites";
+import { openSiteTarget } from "@/lib/siteSearch";
 
 /**
  * HomePage：360 导航风格单栏垂直堆叠
@@ -58,9 +59,8 @@ export default function HomePage() {
         const openByIndex = (list: any[]) => {
           const s = list[n - 1];
           if (!s) return;
-          const u = s.url.startsWith("http") ? s.url : "https://" + s.url;
+          openSiteTarget(s.url);
           recordVisit({ siteId: s.id, siteName: s.name, url: s.url, categoryId: s.categoryId || s.category });
-          window.open(u, "_blank", "noopener,noreferrer");
         };
         if (favIds.length >= n) {
           const all = [
@@ -69,9 +69,8 @@ export default function HomePage() {
           ];
           const target = all.find((x) => x.id === favIds[n - 1]);
           if (target) {
-            const u = target.url.startsWith("http") ? target.url : "https://" + target.url;
+            openSiteTarget(target.url);
             recordVisit({ siteId: target.id, siteName: target.name, url: target.url, categoryId: (target as any).categoryId || (target as any).category });
-            window.open(u, "_blank", "noopener,noreferrer");
             return;
           }
         }

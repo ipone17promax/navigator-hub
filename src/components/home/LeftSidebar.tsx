@@ -4,6 +4,7 @@ import { SITES, CATEGORIES } from "@/config/sites";
 import { useAppStore } from "@/stores/useAppStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { resolveIcon } from "@/lib/icons";
+import { openSiteTarget } from "@/lib/siteSearch";
 
 /**
  * 360 风格左侧分类栏：
@@ -28,9 +29,8 @@ export default function LeftSidebar() {
   ];
 
   const open = (site: { id: string; name: string; url: string; category?: string }) => {
-    const u = site.url.startsWith("http") ? site.url : "https://" + site.url;
+    openSiteTarget(site.url);
     recordVisit({ siteId: site.id, siteName: site.name, url: site.url, categoryId: site.category });
-    window.open(u, "_blank", "noopener,noreferrer");
   };
 
   return (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as Icons from "@/lib/iconRegistry";
 import { useAppStore } from "@/stores/useAppStore";
 import { SITES, CATEGORIES, SEARCH_ENGINES } from "@/config/sites";
+import { openSiteTarget } from "@/lib/siteSearch";
 import { useUserStore } from "@/stores/useUserStore";
 import { useI18n } from "@/i18n";
 import { useNavigate } from "react-router-dom";
@@ -82,7 +83,7 @@ export default function CommandPalette() {
         icon: icon(s.iconName),
         color: "#22d3ee",
         onRun: () => {
-          window.open(s.url.startsWith("http") ? s.url : "https://" + s.url, "_blank", "noopener,noreferrer");
+          openSiteTarget(s.url);
           useUserStore.getState().recordVisit({ siteId: s.id, siteName: s.name, url: s.url, categoryId: s.categoryId });
         },
       }));

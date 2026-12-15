@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n";
 import { SITES, CATEGORIES } from "@/config/sites";
 import { useUserStore } from "@/stores/useUserStore";
 import { resolveIcon } from "@/lib/icons";
+import { openSiteTarget } from "@/lib/siteSearch";
 
 /**
  * 360 风格收藏条：分类Tab下方、站点网格上方，横向展示收藏站点
@@ -24,9 +25,8 @@ export default function FavoritesStrip() {
   ];
 
   const open = (site: { id: string; name: string; url: string; category?: string }) => {
-    const u = site.url.startsWith("http") ? site.url : "https://" + site.url;
+    openSiteTarget(site.url);
     recordVisit({ siteId: site.id, siteName: site.name, url: site.url, categoryId: site.category });
-    window.open(u, "_blank", "noopener,noreferrer");
   };
 
   return (
